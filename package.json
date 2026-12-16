@@ -1,0 +1,12 @@
+{
+  "name": "iht-lms",
+  "private": true,
+  "scripts": {
+    "build:firebase": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --outfile=assets/firebase.js",
+    "test": "node tests/e2e.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "firebase": "^11.0.0"
+  }
+}

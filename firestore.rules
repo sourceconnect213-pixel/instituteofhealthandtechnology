@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function hasDoc() { return exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    // The institute admin account is the first teacher; every other teacher is added by a teacher.
+    function isAdmin() { return signedIn() && request.auth.uid == 'BsaZ8KOubaMlcVm7EAGkS7Z7oIJ2'; }
+    function isTeacher() { return isAdmin() || (signedIn() && hasDoc() && me().role == 'teacher'); }
+    function enrolled(cid) { return signedIn() && hasDoc() && cid in me().courseIds; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+      allow create: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.role == 'student' && request.resource.data.courseIds == [])
+        || (request.resource.data.role == 'teacher' && isTeacher()));
+      // Users edit their own profile (students also enrol here) but can never change role or ID.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.get('code', '') == resource.data.get('code', '');
+      allow delete: if isTeacher();
+    }
+
+    match /courses/{cid} {
+      allow read: if true; // course list is public on the home page
+      allow write: if isTeacher();
+
+      match /items/{id} {
+        // Students see items for everyone ('') or for themselves, only in courses they joined.
+        allow read: if isTeacher()
+          || (enrolled(cid) && (resource.data.student == '' || resource.data.student == request.auth.uid));
+        allow write: if isTeacher();
+        // Students may only send their own inquiry.
+        allow create: if enrolled(cid)
+          && request.resource.data.sec == 'inquiries'
+          && request.resource.data.student == request.auth.uid
+          && request.resource.data.reply == ''
+          && request.resource.data.keys().hasOnly(['sec', 'tab', 'student', 'subject', 'message', 'reply', 'at']);
+      }
+    }
+  }
+}

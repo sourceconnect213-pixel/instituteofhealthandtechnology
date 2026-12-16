@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "lato",
+        "createdAt": "2026-12-16T05:48:33.572Z",
+        "reason": "User asked to match the IMBS LMS, which uses Lato"
+      }
+    ]
+  }
+}
